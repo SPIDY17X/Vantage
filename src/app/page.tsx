@@ -1,8 +1,8 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { signOut } from "firebase/auth";
 import { 
   Moon, Sun, Upload, Cpu, Award, MessageSquare, ChevronRight, 
