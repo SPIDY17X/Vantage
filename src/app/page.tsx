@@ -1,7 +1,13 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
-import { Moon, Sun, Upload, Cpu, Award, MessageSquare, ChevronRight, BarChart3, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
+import { 
+  Moon, Sun, Upload, Cpu, Award, MessageSquare, ChevronRight, 
+  BarChart3, RefreshCw, CheckCircle2, LogOut, Loader2, Sparkles, Star
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +19,7 @@ import { generateInterviewQuestions } from "@/ai/flows/generate-interview-questi
 import { evaluateInterviewResponse } from "@/ai/flows/evaluate-interview-response-flow";
 import { generateImprovementSuggestions } from "@/ai/flows/generate-improvement-suggestions";
 import { cn } from "@/lib/utils";
+import { useUser, useAuth } from "@/firebase";
 
 type Step = "upload" | "profile" | "interview" | "results";
 type Proficiency = "Beginner" | "Intermediate" | "Expert";
@@ -21,6 +28,9 @@ export default function VantageApp() {
   const [isNightMode, setIsNightMode] = useState(false);
   const [currentStep, setCurrentStep] = useState<Step>("upload");
   const [isLoading, setIsLoading] = useState(false);
+  const { user, loading: authLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
   
   // Data State
   const [resumeData, setResumeData] = useState<{ summary: string; skills: string[] } | null>(null);
@@ -39,6 +49,12 @@ export default function VantageApp() {
       document.body.classList.remove("night-view");
     }
   }, [isNightMode]);
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    await signOut(auth);
+    router.push("/login");
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -107,7 +123,6 @@ export default function VantageApp() {
       }
       setEvaluations(evals);
 
-      // Simple overall ranking logic for display
       const overallRank = evals.some(e => e.ranking === "Needs Improvement") ? "Good" : "Excellent";
 
       const suggestions = await generateImprovementSuggestions({
@@ -126,9 +141,98 @@ export default function VantageApp() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  // Landing Page for Unauthenticated Users
+  if (!user) {
+    return (
+      <div className="min-h-screen flex flex-col bg-background">
+        <header className="flex justify-between items-center p-6 md:px-12 max-w-7xl mx-auto w-full">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
+              <Award className="text-primary-foreground h-6 w-6" />
+            </div>
+            <h1 className="text-2xl font-headline font-bold tracking-tight">Vantage</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" asChild className="font-semibold">
+              <Link href="/login">Sign In</Link>
+            </Button>
+            <Button asChild className="bg-accent hover:bg-accent/90 text-white rounded-xl font-bold">
+              <Link href="/signup">Get Started</Link>
+            </Button>
+          </div>
+        </header>
+
+        <main className="flex-1 flex flex-col items-center justify-center text-center px-4 max-w-5xl mx-auto py-20">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-full border border-primary/20 mb-8 slide-up">
+            <Sparkles className="h-4 w-4" />
+            <span className="text-xs font-bold uppercase tracking-widest">The Future of Interview Prep</span>
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-headline font-bold tracking-tight mb-6 slide-up">
+            Master your narrative with <span className="text-primary">Intelligent Precision.</span>
+          </h1>
+          
+          <p className="text-xl text-muted-foreground max-w-2xl mb-12 slide-up leading-relaxed">
+            Vantage uses proprietary AI architecture to audit your skills, generate bespoke technical simulations, and provide data-driven feedback on your career trajectory.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 slide-up">
+            <Button size="lg" asChild className="bg-accent hover:bg-accent/90 text-white rounded-xl h-14 px-10 text-lg font-bold">
+              <Link href="/signup">
+                Start Free Analysis
+                <ChevronRight className="ml-2 h-5 w-5" />
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" className="glass-card border-white/10 rounded-xl h-14 px-10 text-lg font-bold">
+              View Methodology
+            </Button>
+          </div>
+
+          <div className="mt-24 grid grid-cols-1 md:grid-cols-3 gap-12 text-left w-full slide-up">
+            <Card className="glass-card border-none p-8">
+              <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mb-6">
+                <Cpu className="text-primary h-6 w-6" />
+              </div>
+              <h3 className="text-xl font-headline font-bold mb-3">Contextual Intelligence</h3>
+              <p className="text-muted-foreground leading-relaxed">Our models don't just read keywords; they understand the nuances of your industry and specific role experience.</p>
+            </Card>
+            <Card className="glass-card border-none p-8">
+              <div className="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center mb-6">
+                <Star className="text-accent h-6 w-6" />
+              </div>
+              <h3 className="text-xl font-headline font-bold mb-3">Expert-Level Paths</h3>
+              <p className="text-muted-foreground leading-relaxed">Simulations tailored from Junior entry to Strategic Architect levels, ensuring you are challenged at the right depth.</p>
+            </Card>
+            <Card className="glass-card border-none p-8">
+              <div className="w-12 h-12 bg-success/10 rounded-xl flex items-center justify-center mb-6">
+                <BarChart3 className="text-success h-6 w-6" />
+              </div>
+              <h3 className="text-xl font-headline font-bold mb-3">Metrics That Matter</h3>
+              <p className="text-muted-foreground leading-relaxed">Receive objective rankings on technical accuracy, clarity, and problem-solving patterns after every session.</p>
+            </Card>
+          </div>
+        </main>
+
+        <footer className="py-12 border-t border-border/50 text-center">
+          <p className="text-muted-foreground text-xs uppercase tracking-[0.2em] font-medium">
+            &copy; {new Date().getFullYear()} Vantage Intelligence Systems
+          </p>
+        </footer>
+      </div>
+    );
+  }
+
+  // Main Application for Authenticated Users
   return (
     <div className="min-h-screen flex flex-col p-4 md:p-8 max-w-6xl mx-auto">
-      {/* Header */}
       <header className="flex justify-between items-center mb-12">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
@@ -137,6 +241,10 @@ export default function VantageApp() {
           <h1 className="text-2xl font-headline font-bold tracking-tight">Vantage</h1>
         </div>
         <div className="flex items-center gap-4">
+          <div className="hidden sm:flex flex-col items-end mr-2">
+            <span className="text-sm font-bold">{user.displayName || user.email}</span>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Standard Node</span>
+          </div>
           <Button
             variant="ghost"
             size="icon"
@@ -144,6 +252,14 @@ export default function VantageApp() {
             className="rounded-full hover:bg-white/10"
           >
             {isNightMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleLogout}
+            className="rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+          >
+            <LogOut className="h-5 w-5" />
           </Button>
           <div className="h-8 w-px bg-border mx-2" />
           <div className="text-xs font-medium text-muted-foreground uppercase tracking-widest hidden sm:block">
@@ -167,7 +283,6 @@ export default function VantageApp() {
           </div>
         )}
 
-        {/* Step 1: Upload */}
         {currentStep === "upload" && (
           <div className="max-w-2xl mx-auto w-full slide-up">
             <div className="text-center mb-10">
@@ -202,7 +317,6 @@ export default function VantageApp() {
           </div>
         )}
 
-        {/* Step 2: Profile Audit */}
         {currentStep === "profile" && resumeData && (
           <div className="max-w-4xl mx-auto w-full slide-up">
             <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -273,7 +387,6 @@ export default function VantageApp() {
           </div>
         )}
 
-        {/* Step 3: Interview Session */}
         {currentStep === "interview" && questions.length > 0 && (
           <div className="max-w-3xl mx-auto w-full slide-up">
             <div className="mb-12">
@@ -326,7 +439,6 @@ export default function VantageApp() {
           </div>
         )}
 
-        {/* Step 4: Final Results */}
         {currentStep === "results" && finalFeedback && (
           <div className="max-w-5xl mx-auto w-full slide-up">
             <div className="text-center mb-12">
@@ -346,8 +458,8 @@ export default function VantageApp() {
                     Key Improvement Areas
                   </h3>
                   <div className="bg-white/5 rounded-2xl p-6 border border-white/5 mb-8">
-                    <p className="text-lg leading-relaxed text-muted-foreground">
-                      {finalFeedback.summary}
+                    <p className="text-lg font-medium leading-relaxed text-muted-foreground italic">
+                      "{finalFeedback.summary}"
                     </p>
                   </div>
 
@@ -454,7 +566,6 @@ export default function VantageApp() {
         )}
       </main>
 
-      {/* Footer */}
       <footer className="mt-auto pt-12 pb-6 border-t border-border/50 text-center">
         <p className="text-muted-foreground text-xs uppercase tracking-[0.2em] font-medium">
           Powered by Vantage AI Architecture &bull; {new Date().getFullYear()}
